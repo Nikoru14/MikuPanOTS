@@ -279,6 +279,8 @@ typedef struct
     float smoothing;
     float turn_speed_deg;
     int scare_camera;
+    int quick_turn;     /* stick back, then run: the camera swings round */
+    int l3_run;         /* MIKUPAN_L3_RUN_* */
 } MikuPan_ConfigOverShoulderCamera;
 
 typedef struct

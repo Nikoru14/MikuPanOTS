@@ -325,6 +325,10 @@ bool TryLoadConfigurationFile(const std::filesystem::path& path)
                mikupan_configuration.over_shoulder_camera.turn_speed_deg);
     ApplyValue(ini, "over_shoulder_camera", "scare_camera",
                mikupan_configuration.over_shoulder_camera.scare_camera);
+    ApplyValue(ini, "over_shoulder_camera", "quick_turn",
+               mikupan_configuration.over_shoulder_camera.quick_turn);
+    ApplyValue(ini, "over_shoulder_camera", "l3_run",
+               mikupan_configuration.over_shoulder_camera.l3_run);
     ApplyValue(ini, "input", "selected_gamepad_index",
                mikupan_configuration.input.selected_gamepad_index);
     ApplyValue(ini, "input", "rumble_enabled",
@@ -580,6 +584,10 @@ bool TrySaveConfigurationFile(const std::filesystem::path& path)
              mikupan_configuration.over_shoulder_camera.turn_speed_deg);
     SetValue(ini, "over_shoulder_camera", "scare_camera",
              mikupan_configuration.over_shoulder_camera.scare_camera);
+    SetValue(ini, "over_shoulder_camera", "quick_turn",
+             mikupan_configuration.over_shoulder_camera.quick_turn);
+    SetValue(ini, "over_shoulder_camera", "l3_run",
+             mikupan_configuration.over_shoulder_camera.l3_run);
     SetValue(ini, "input", "selected_gamepad_index",
              mikupan_configuration.input.selected_gamepad_index);
     SetValue(ini, "input", "rumble_enabled",

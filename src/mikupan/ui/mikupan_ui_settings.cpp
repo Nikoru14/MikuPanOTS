@@ -257,6 +257,8 @@ static void MikuPan_ApplyOverShoulderCameraConfiguration(void)
     mikupan_over_shoulder_smoothing = ots->smoothing;
     mikupan_over_shoulder_turn_speed_deg = ots->turn_speed_deg;
     mikupan_over_shoulder_scare_camera = ots->scare_camera;
+    mikupan_over_shoulder_quick_turn = ots->quick_turn;
+    mikupan_over_shoulder_l3_run = ots->l3_run;
 
     MikuPan_OverShoulderSetEnabled(ots->enabled);
 }
@@ -344,6 +346,10 @@ static void MikuPan_UiStoreRuntimeConfiguration(void)
         mikupan_over_shoulder_turn_speed_deg;
     mikupan_configuration.over_shoulder_camera.scare_camera =
         mikupan_over_shoulder_scare_camera;
+    mikupan_configuration.over_shoulder_camera.quick_turn =
+        mikupan_over_shoulder_quick_turn ? 1 : 0;
+    mikupan_configuration.over_shoulder_camera.l3_run =
+        mikupan_over_shoulder_l3_run;
     mikupan_configuration.input.selected_gamepad_index =
         MikuPan_ControllerGetPreferredGamepadIndex();
     MikuPan_ControllerStoreBindingsToConfig();
@@ -2617,6 +2623,31 @@ int MikuPan_OverShoulderAutoFollowEnabled(void)
 void MikuPan_SetOverShoulderAutoFollowEnabled(int enabled)
 {
     mikupan_over_shoulder_auto_follow_enabled = enabled ? 1 : 0;
+}
+
+int MikuPan_OverShoulderQuickTurnEnabled(void)
+{
+    return mikupan_over_shoulder_quick_turn != 0;
+}
+
+void MikuPan_SetOverShoulderQuickTurnEnabled(int enabled)
+{
+    mikupan_over_shoulder_quick_turn = enabled ? 1 : 0;
+}
+
+int MikuPan_GetOverShoulderL3Run(void)
+{
+    return mikupan_over_shoulder_l3_run;
+}
+
+void MikuPan_SetOverShoulderL3Run(int mode)
+{
+    if (mode < MIKUPAN_L3_RUN_OFF || mode > MIKUPAN_L3_RUN_TOGGLE)
+    {
+        mode = MIKUPAN_L3_RUN_OFF;
+    }
+
+    mikupan_over_shoulder_l3_run = mode;
 }
 
 int MikuPan_GetFontOptionCount(void)

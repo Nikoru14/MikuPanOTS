@@ -1498,6 +1498,19 @@ Page GamePage(void)
                    [] { return MikuPan_OverShoulderAutoFollowEnabled() != 0; },
                    [](bool on) { MikuPan_SetOverShoulderAutoFollowEnabled(on ? 1 : 0); }),
             over_shoulder));
+        rows.push_back(When(
+            Toggle("Quick Turn",
+                   Fixed("With the left stick held towards the camera, press Run: the camera swings round behind Miku and she keeps running that way. Holding Run before pulling the stick back just runs towards the camera."),
+                   [] { return MikuPan_OverShoulderQuickTurnEnabled() != 0; },
+                   [](bool on) { MikuPan_SetOverShoulderQuickTurnEnabled(on ? 1 : 0); }),
+            over_shoulder));
+        rows.push_back(When(
+            Choice("L3 Run",
+                   Fixed("Clicking the left stick runs too; the Run button still does. Hold: while L3 is held. Toggle: a click starts running, letting go of the stick or another click stops."),
+                   {"Off", "Hold", "Toggle"},
+                   [] { return MikuPan_GetOverShoulderL3Run(); },
+                   [](int mode) { MikuPan_SetOverShoulderL3Run(mode); }),
+            over_shoulder));
         rows.push_back(Note(
             "Click the right stick to centre the camera behind Miku. Raising the Camera Obscura aims it where the camera looks.",
             over_shoulder));

@@ -24,6 +24,15 @@ moment, the *Scare Camera* setting decides what happens: **Guided** (default)
 stays over the shoulder but turns towards what the shot frames if it is off
 screen, **Original** cuts to the authored shot, and **Off** ignores it.
 
+**Quick Turn** (on by default): with the left stick held towards the camera,
+press Run and the camera swings round behind Miku while she keeps running that
+way. Holding Run before pulling the stick back just runs towards the camera, as
+before. **L3 Run** (off by default) makes clicking the left stick run too, with
+the Run button still working: **Hold** runs while L3 is held, **Toggle** starts
+on a click and stops when the stick is let go or on another click. It only works
+with this camera on; L3 with Start (L3 with R3 on the PS5) still opens the
+overlay. Both are saved as `quick_turn` and `l3_run` (0 off, 1 hold, 2 toggle).
+
 # Build
 For now, building in `debug` is highly recommended due to issues related to the `release` build. The build process was made to automatically fetch all required dependencies of the project.
 

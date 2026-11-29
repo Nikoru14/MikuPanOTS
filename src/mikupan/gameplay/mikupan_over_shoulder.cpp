@@ -15,6 +15,7 @@
 #include "mikupan/gameplay/mikupan_over_shoulder.h"
 #include "mikupan/gameplay/mikupan_ots_geometry.h"
 #include "os/key_cnf.h"
+#include "os/pad.h"                      // sce_pad: the button mapped to Run
 #include "sce/libvu0.h"
 
 #include <math.h>
@@ -114,6 +115,8 @@ float mikupan_over_shoulder_stick_pitch_speed_deg = 2.2f;
 float mikupan_over_shoulder_default_pitch_deg = -8.0f;
 float mikupan_over_shoulder_smoothing = 0.5f;
 float mikupan_over_shoulder_turn_speed_deg = 9.0f;
+int mikupan_over_shoulder_quick_turn = 1;
+int mikupan_over_shoulder_l3_run = MIKUPAN_L3_RUN_OFF;
 
 /* Owns the camera this frame / owned it last frame. */
 static int ots_active = 0;
@@ -167,6 +170,30 @@ static int ots_move_latched = 0;
 static float ots_move_latch_stick = 0.0f;
 #define OTS_MOVE_LATCH_STEER_DEG 50.0f
 #define OTS_MOVE_LATCH_EASE_DEG  12.0f
+
+/* Quick turn: the stick held towards the camera (within this of straight
+ * down) and then run pressed swings the camera round behind Miku over these
+ * frames, and her heading is held, not eased, so the stick still held keeps
+ * her running the new way.  Run already held when the stick came down does
+ * nothing: she runs towards the camera as always. */
+#define OTS_QUICK_TURN_DOWN_DEG 45.0f
+#define OTS_QUICK_TURN_FRAMES   18
+static int ots_qt_down_prev = 0;
+static int ots_qt_run_prev = 1;
+static int ots_qt_frames = 0;
+static float ots_qt_step = 0.0f;
+static int ots_move_quick = 0;
+
+/* L3 run. */
+#define OTS_PAD_L3    0x200
+#define OTS_PAD_R3    0x400
+#define OTS_PAD_START 0x800
+#define OTS_L3_TOGGLE_IDLE_READS 16
+static int ots_l3_prev = 0;
+static int ots_l3_toggle = 0;
+static int ots_l3_toggle_before = 0;
+static int ots_l3_chord = 0;
+static int ots_l3_idle = 0;
 static int ots_move_src_prev = -1;
 
 /* Orbit remembered from the last frame this camera was active. */
@@ -1021,12 +1048,81 @@ static void OtsUpdateRecenter(void)
     }
 }
 
+/* The quick turn's start: her heading held where the stick sends her now,
+ * and the camera swung onto it, the way the stick leans deciding the side. */
+static void OtsStartQuickTurn(float stick_angle)
+{
+    float heading = OtsWrap(ots_move_ref + stick_angle);
+
+    ots_move_latched = 1;
+    ots_move_quick = 1;
+    ots_move_latch_stick = stick_angle;
+    ots_qt_step = OtsWrap(heading - ots_yaw) / (float)OTS_QUICK_TURN_FRAMES;
+    ots_qt_frames = OTS_QUICK_TURN_FRAMES;
+    ots_recenter = 0;
+    ots_guide_frames = 0;
+}
+
+/* Down first, then run: a press of run this frame with the stick already
+ * pointing towards the camera last frame.  Read here every frame rather than
+ * in the walk, which a quick spin of Miku's own skips. */
+static void OtsCheckQuickTurn(void)
+{
+    float angle = 10.0f;
+    int run;
+    int down;
+
+    if (pad[0].an_dir[0] != 0xff)
+    {
+        angle = pad[0].an_rot[0];
+    }
+    else if (!MikuPan_KeyProfileUsesSubjectiveMove() && DPAD_DOWN_PRESSED() != 0
+             && DPAD_LEFT_PRESSED() == 0 && DPAD_RIGHT_PRESSED() == 0)
+    {
+        angle = PI;
+    }
+
+    run = SQUARE_PRESSED() != 0;
+    down = angle != 10.0f
+        && fabsf(OtsWrap(angle - PI)) <= DEG2RAD(OTS_QUICK_TURN_DOWN_DEG);
+
+    if (mikupan_over_shoulder_quick_turn && down && ots_qt_down_prev && run
+        && !ots_qt_run_prev && ots_qt_frames == 0)
+    {
+        OtsStartQuickTurn(angle);
+    }
+
+    ots_qt_down_prev = down;
+    ots_qt_run_prev = run;
+}
+
+/* The camera's swing, a step a frame; the right stick, the mouse or R3 takes
+ * over at once. */
+static void OtsUpdateQuickTurn(int looked)
+{
+    if (ots_qt_frames <= 0)
+    {
+        return;
+    }
+
+    if (looked || ots_recenter)
+    {
+        ots_qt_frames = 0;
+        return;
+    }
+
+    ots_yaw = OtsWrap(ots_yaw + ots_qt_step);
+    ots_pitch += (DEG2RAD(mikupan_over_shoulder_default_pitch_deg) - ots_pitch) * 0.2f;
+    OtsClampPitch();
+    ots_qt_frames--;
+}
+
 static void OtsAutoFollow(void)
 {
     float delta;
 
     if (!mikupan_over_shoulder_auto_follow_enabled || ots_recenter
-        || ots_guide_frames > 0)
+        || ots_guide_frames > 0 || ots_qt_frames > 0)
     {
         return;
     }
@@ -1441,14 +1537,21 @@ int MikuPan_OverShoulderCameraCtrl(void)
 
     if (OtsCanOwnGameplay())
     {
-        int looked = OtsUpdateLook();
+        int looked;
+
+        OtsCheckQuickTurn();
+        looked = OtsUpdateLook();
 
         OtsUpdateGuide(looked);
         OtsUpdateRecenter();
+        OtsUpdateQuickTurn(looked);
         OtsAutoFollow();
     }
     else
     {
+        ots_qt_frames = 0;
+        ots_qt_down_prev = 0;
+        ots_qt_run_prev = 1;
         /* Events: no player control, but still turn towards a scare. */
         OtsUpdateGuide(0);
         OtsCountIdleFrame();
@@ -1499,7 +1602,7 @@ static void OtsUpdateMoveReference(int stick_held, float stick_angle)
         /* Steered a new way: the camera on screen decides it now. */
         ots_move_latched = 0;
     }
-    else if (ots_move_latched && source == 0)
+    else if (ots_move_latched && source == 0 && !ots_move_quick)
     {
         /* Back under this camera with the stick still held (through a door,
          * out of an event or a search): ease onto its heading rather than
@@ -1520,6 +1623,7 @@ static void OtsUpdateMoveReference(int stick_held, float stick_angle)
     if (!ots_move_latched)
     {
         ots_move_ref = reference;
+        ots_move_quick = 0;
     }
 
     ots_move_src_prev = source;
@@ -1698,4 +1802,79 @@ int MikuPan_OverShoulderOwnsMovement(void)
 int MikuPan_OverShoulderShouldHidePlayerModel(void)
 {
     return ots_active && (ots_hide_model || ots_blend_hide);
+}
+
+u_short MikuPan_OverShoulderRunPadBits(u_short now, u_char lx, u_char ly)
+{
+    int l3 = (now & OTS_PAD_L3) != 0;
+    int chord_button = (now & (OTS_PAD_R3 | OTS_PAD_START)) != 0;
+    int press = l3 && !ots_l3_prev;
+    int moving;
+    int run;
+    float dx;
+    float dy;
+
+    ots_l3_prev = l3;
+
+    /* Only while she walks under this camera: not the Camera Obscura, an
+     * event, a menu or the pause. */
+    if (mikupan_over_shoulder_l3_run == MIKUPAN_L3_RUN_OFF || !OtsCanOwnGameplay())
+    {
+        ots_l3_toggle = 0;
+        ots_l3_chord = 0;
+        ots_l3_idle = 0;
+        return 0;
+    }
+
+    if (press)
+    {
+        ots_l3_toggle_before = ots_l3_toggle;
+        ots_l3_chord = chord_button;
+
+        if (!chord_button && mikupan_over_shoulder_l3_run == MIKUPAN_L3_RUN_TOGGLE)
+        {
+            ots_l3_toggle = !ots_l3_toggle;
+        }
+    }
+
+    if (l3 && chord_button && !ots_l3_chord)
+    {
+        /* Start (or R3 on the PS5) joined it: that is the overlay's
+         * shortcut, not a run, so take the click back. */
+        ots_l3_chord = 1;
+        ots_l3_toggle = ots_l3_toggle_before;
+    }
+
+    if (!l3)
+    {
+        ots_l3_chord = 0;
+    }
+
+    /* Moving: the left stick past the game's dead zone, or the d-pad. */
+    dx = (float)lx - 128.0f;
+    dy = (float)ly - 128.0f;
+    moving = dx * dx + dy * dy >= 60.0f * 60.0f || (now & 0xf000) != 0;
+
+    if (ots_l3_toggle && !moving)
+    {
+        if (++ots_l3_idle >= OTS_L3_TOGGLE_IDLE_READS)
+        {
+            ots_l3_toggle = 0;
+        }
+    }
+    else
+    {
+        ots_l3_idle = 0;
+    }
+
+    run = mikupan_over_shoulder_l3_run == MIKUPAN_L3_RUN_HOLD
+        ? (l3 && !ots_l3_chord) : ots_l3_toggle;
+
+    if (!run || !moving || key_type[6] >= 16)
+    {
+        return 0;
+    }
+
+    /* Whatever button Run is mapped to, so the game counts a press. */
+    return sce_pad[key_type[6]];
 }

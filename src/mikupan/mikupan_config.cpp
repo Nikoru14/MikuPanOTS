@@ -112,6 +112,8 @@ MikuPan_Config mikupan_configuration = {
         -8.0f,
         0.5f,
         9.0f,
+        0,
+        1,
         0
     },
     {
@@ -355,6 +357,8 @@ static void MikuPan_ConfigurationValidateOverShoulderCamera(
     ots->smoothing = MikuPan_ClampFloat(ots->smoothing, 0.0f, 0.9f);
     ots->turn_speed_deg = MikuPan_ClampFloat(ots->turn_speed_deg, 1.0f, 30.0f);
     ots->scare_camera = MikuPan_ClampInt(ots->scare_camera, 0, 2);
+    ots->quick_turn = ots->quick_turn ? 1 : 0;
+    ots->l3_run = MikuPan_ClampInt(ots->l3_run, 0, 2);
 }
 
 static void MikuPan_ConfigurationValidateInput(MikuPan_ConfigInput* input)
