@@ -194,6 +194,8 @@ static int ots_l3_toggle = 0;
 static int ots_l3_toggle_before = 0;
 static int ots_l3_chord = 0;
 static int ots_l3_idle = 0;
+static int ots_real_run_prev = 0;   /* the Run button itself, before L3 run */
+static int ots_real_run_press = 0;  /* ...pressed on the last read */
 static int ots_move_src_prev = -1;
 
 /* Orbit remembered from the last frame this camera was active. */
@@ -1086,8 +1088,10 @@ static void OtsCheckQuickTurn(void)
     down = angle != 10.0f
         && fabsf(OtsWrap(angle - PI)) <= DEG2RAD(OTS_QUICK_TURN_DOWN_DEG);
 
-    if (mikupan_over_shoulder_quick_turn && down && ots_qt_down_prev && run
-        && !ots_qt_run_prev && ots_qt_frames == 0)
+    /* A press of Run, or of the Run button itself while L3 run already
+     * holds it (running with L3, the stick pulled back, then Square). */
+    if (mikupan_over_shoulder_quick_turn && down && ots_qt_down_prev
+        && ((run && !ots_qt_run_prev) || ots_real_run_press) && ots_qt_frames == 0)
     {
         OtsStartQuickTurn(angle);
     }
@@ -1809,12 +1813,15 @@ u_short MikuPan_OverShoulderRunPadBits(u_short now, u_char lx, u_char ly)
     int l3 = (now & OTS_PAD_L3) != 0;
     int chord_button = (now & (OTS_PAD_R3 | OTS_PAD_START)) != 0;
     int press = l3 && !ots_l3_prev;
+    int real_run = key_type[6] < 16 && (now & sce_pad[key_type[6]]) != 0;
     int moving;
     int run;
     float dx;
     float dy;
 
     ots_l3_prev = l3;
+    ots_real_run_press = real_run && !ots_real_run_prev;
+    ots_real_run_prev = real_run;
 
     /* Only while she walks under this camera: not the Camera Obscura, an
      * event, a menu or the pause. */
