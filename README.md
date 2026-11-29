@@ -9,20 +9,81 @@ MikuPan is an in progress port of Fatal Frame 1 PS2 to PC running natively, no e
 
 # Camera view
 The game normally frames each room with its original fixed camera angles. The
-in-game Settings menu (Game page, *Camera* section) can switch the *Camera View*
-to **Over the Shoulder**: a modern follow camera that hangs behind Miku, orbits
-with the right stick or the mouse, pulls in against walls and furniture, and
-walks her wherever the left stick is pushed. Click the right stick to centre it
-behind her; raising the Camera Obscura aims it where the camera was looking.
-Shoulder side, distance, height, sensitivity, field of view, wall collision and the
-auto-follow drift are adjustable there and persist in `mikupan.ini` under
-`[over_shoulder_camera]`. Cutscenes, apparition events and save points keep
-their original cameras.
+in-game Settings menu (Game page, *Camera* section) chooses the *Camera View*:
+**Fixed** (the original angles, the default), **Over the Shoulder**, or **First
+Person** (through Miku's eyes).
 
+## Over the Shoulder
+A modern follow camera that hangs behind and beside Miku.
+
+### Looking and walking
+- **Right stick or mouse** orbits the camera. **Click the right stick (R3)** to
+  swing it back behind Miku.
+- **Left stick** walks her wherever it is pushed, as the camera sees it.
+- **Camera Auto Follow** (on by default): while she walks and the right stick
+  is idle, the camera drifts back behind her. It follows her turns left and
+  right but leaves her alone when she walks towards the camera, so you can
+  still run back towards it.
+- **Camera cuts keep your direction.** When the view changes under you (a
+  door, a scripted angle, a search), a held stick keeps her walking the way she
+  was. Steering more than 50 degrees, or letting go, hands the direction to the
+  camera on screen; back on this camera with the stick still held, the
+  direction eases onto it in about half a second.
+- **Quick Turn** (on by default): hold the left stick towards the camera,
+  **then** press Run. The camera swings round behind Miku and she keeps running
+  that way while the stick stays held. The order matters: Run already held when
+  you pull the stick back just runs towards the camera, as before. While L3 Run
+  is running, a press of the Run button itself still quick-turns. The right
+  stick, the mouse or R3 takes over the swing at once.
+- **L3 Run** (off by default): clicking the left stick runs too, and the Run
+  button still does.
+  - **Hold** runs while L3 is held.
+  - **Toggle** starts running on a click; letting go of the stick, or another
+    click, stops it.
+  - It only works with this camera on, and only while Miku walks freely. L3
+    with Start (L3 with R3 on the PS5) still opens the overlay.
+
+### What it sees
+- **Collision:** it collides with the scenery as it is drawn. It looks over
+  low furniture, stops short of walls and doors, and looks through thin props
+  such as ropes and poles. If a wall pushes it right up against Miku, she is
+  hidden so she does not fill the screen.
+- **Doors:** doors that load the next part of the house keep the camera over
+  the shoulder instead of flashing the fixed angle.
+- **Coming back:** after another camera has had the screen, it returns to the
+  angle you left it at if Miku is still standing where she was and facing the
+  same way.
+- **The Camera Obscura:** raising it turns Miku towards where the camera looks,
+  so the viewfinder opens on what you were looking at.
+
+### Scripted angles: the Scare Camera
 When the game switches to one of its scripted angles for a scare or staged
-moment, the *Scare Camera* setting decides what happens: **Guided** (default)
-stays over the shoulder but turns towards what the shot frames if it is off
-screen, **Original** cuts to the authored shot, and **Off** ignores it.
+moment, *Scare Camera* decides what happens: **Guided** (default) stays over
+the shoulder but turns towards what the shot frames if it is off screen,
+**Original** cuts to the authored shot, and **Off** ignores it. Cutscenes,
+apparition events and save points keep their original cameras.
+
+### Settings
+Saved in `mikupan.ini` under `[over_shoulder_camera]`:
+
+| Setting | ini key | Default | Range |
+|---|---|---|---|
+| Over the Shoulder on | `enabled` | 0 | 0 / 1 |
+| Shoulder Side | `side_left` | 0 (right) | 0 right, 1 left |
+| Camera Collision | `collision_enabled` | 1 | 0 / 1 |
+| Camera Auto Follow | `auto_follow_enabled` | 1 | 0 / 1 |
+| Scare Camera | `scare_camera` | 0 | 0 guided, 1 original, 2 off |
+| Quick Turn | `quick_turn` | 1 | 0 / 1 |
+| L3 Run | `l3_run` | 0 | 0 off, 1 hold, 2 toggle |
+| Camera Distance | `distance` | 620 | 250–1500 (the menu offers 300–1200) |
+| Camera Height | `pivot_height` | 560 | 200–900 |
+| Shoulder offset | `side` | 150 | 0–400 |
+| Camera Field of View | `fov_deg` | 62 | 40–100 |
+| Camera Sensitivity | `sensitivity` | 1.0 | 0.1–4 |
+| Stick turn speeds | `stick_yaw_speed_deg`, `stick_pitch_speed_deg` | 3.2, 2.2 | 0.1–10 degrees a frame |
+| Resting pitch | `default_pitch_deg` | -8 | -40–35 |
+| Smoothing | `smoothing` | 0.5 | 0 (rigid)–0.9 |
+| Miku's turn speed | `turn_speed_deg` | 9 | 1–30 degrees a frame |
 
 # Build
 For now, building in `debug` is highly recommended due to issues related to the `release` build. The build process was made to automatically fetch all required dependencies of the project.

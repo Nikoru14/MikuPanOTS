@@ -1657,3 +1657,12 @@ msgstr "Réinitialiser le gyroscope"
 
 msgid "Gyro aiming back to its defaults."
 msgstr "Rétablir la visée gyroscopique par défaut."
+
+msgid "L3 Run"
+msgstr "Courir avec L3"
+
+msgid "With the left stick held towards the camera, press Run: the camera swings round behind Miku and she keeps running that way. Holding Run before pulling the stick back just runs towards the camera."
+msgstr "Le stick gauche tenu vers la caméra, appuyez sur Courir : la caméra pivote derrière Miku et elle continue de courir dans cette direction. Si Courir est déjà maintenu avant de tirer le stick vers l'arrière, elle court simplement vers la caméra."
+
+msgid "Clicking the left stick runs too; the Run button still does. Hold: while L3 is held. Toggle: a click starts running, letting go of the stick or another click stops."
+msgstr "Cliquer le stick gauche fait aussi courir ; la touche Courir fonctionne toujours. Maintenir : tant que L3 est maintenu. Basculer : un clic lance la course, relâcher le stick ou un autre clic l'arrête."

@@ -42,6 +42,13 @@ extern float mikupan_over_shoulder_stick_pitch_speed_deg;
 extern float mikupan_over_shoulder_default_pitch_deg;
 extern float mikupan_over_shoulder_smoothing;
 extern float mikupan_over_shoulder_turn_speed_deg;
+/* Stick held towards the camera, then run: the camera swings round. */
+extern int mikupan_over_shoulder_quick_turn;
+/* L3 as a run button with this camera on: MIKUPAN_L3_RUN_*. */
+#define MIKUPAN_L3_RUN_OFF    (0)
+#define MIKUPAN_L3_RUN_HOLD   (1) /* while L3 is held */
+#define MIKUPAN_L3_RUN_TOGGLE (2) /* a click starts, the stick let go stops */
+extern int mikupan_over_shoulder_l3_run;
 
 int MikuPan_OverShoulderEnabled(void);
 int MikuPan_OverShoulderActive(void);
@@ -58,6 +65,11 @@ int MikuPan_OverShoulderCameraCtrl(void);
 /* Camera-relative movement.  Returns non-zero when it handled the player's
  * movement for this frame (tv receives the requested world-space move). */
 int MikuPan_OverShoulderMoveCtrl(MOVE_BOX* mb, sceVu0FVECTOR tv);
+
+/* The pad bits to press this read for L3 run (os/pad.cpp, port 0): the
+ * button mapped to Run while L3 says so.  now is the buttons as read, lx / ly
+ * the left stick (0x80 centred). */
+u_short MikuPan_OverShoulderRunPadBits(u_short now, u_char lx, u_char ly);
 
 /* Points the flashlight where the camera looks instead of reading the right
  * stick.  Returns non-zero when it handled the flashlight for this frame. */

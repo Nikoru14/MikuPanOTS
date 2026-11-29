@@ -6,6 +6,7 @@
 #include "main/glob.h"
 #include "os/key_cnf.h"
 #include "graphics/graph3d/sglib.h"
+#include "mikupan/gameplay/mikupan_over_shoulder.h"   // MikuPan: L3 run
 
 u_short sce_pad[16] = {
     0x1000,  0x4000,  0x8000,  0x2000,
@@ -308,6 +309,16 @@ int PadReadFunc(PAD_STRUCT *psp, int p_id)
     
     // logical reverse button info => 1: press down, 0: release
     psp->now = 0xffff ^ ((u_short)(r_data[2] << 8) | (u_char)r_data[3]);
+
+    /* MikuPan: L3 run presses the button mapped to Run, before the edges and
+     * counters are taken, so the game sees a press like the real one's. */
+    if (p_id == 0)
+    {
+        u_char lx = ((r_data[1] & 0xf0) == 0x70) ? (u_char)r_data[6] : 0x80;
+        u_char ly = ((r_data[1] & 0xf0) == 0x70) ? (u_char)r_data[7] : 0x80;
+
+        psp->now |= MikuPan_OverShoulderRunPadBits(psp->now, lx, ly);
+    }
     psp->one = psp->now & (psp->now ^ psp->old);
     psp->rpt = psp->one;
     

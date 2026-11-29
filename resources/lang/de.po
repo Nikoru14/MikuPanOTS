@@ -1657,3 +1657,12 @@ msgstr "Gyro zurücksetzen"
 
 msgid "Gyro aiming back to its defaults."
 msgstr "Gyro-Zielen auf Standardwerte zurücksetzen."
+
+msgid "L3 Run"
+msgstr "Lauf mit L3"
+
+msgid "With the left stick held towards the camera, press Run: the camera swings round behind Miku and she keeps running that way. Holding Run before pulling the stick back just runs towards the camera."
+msgstr "Halte den linken Stick in Richtung Kamera und drücke dann Laufen: Die Kamera schwenkt hinter Miku und sie läuft in diese Richtung weiter. Wird Laufen schon vor dem Zurückziehen des Sticks gehalten, läuft sie einfach auf die Kamera zu."
+
+msgid "Clicking the left stick runs too; the Run button still does. Hold: while L3 is held. Toggle: a click starts running, letting go of the stick or another click stops."
+msgstr "Ein Klick auf den linken Stick lässt sie ebenfalls laufen; die Lauftaste funktioniert weiterhin. Halten: solange L3 gedrückt ist. Umschalten: Ein Klick startet das Laufen, Loslassen des Sticks oder ein weiterer Klick beendet es."
