@@ -332,6 +332,49 @@ progress as PS5 notifications, including which folder it uses.
 | `MIKUPAN_PS5_LAUNCH_BACKGROUND` | the background | A different picture for the launch screen |
 | `MIKUPAN_PS5_BUILD_LABEL` | `MikuPanPS5-dev` | Build name on the title screen, in the start-up notification and the log |
 
+### 5.1 surround
+
+On the PS5, **Options → Audio → Sound Output** offers **5.1 Surround** beside
+Stereo (`surround` under `[audio]` in `mikupan.ini`). It switches while the
+game runs. Set the console's own audio output to 5.1 as well, and have the TV
+pass the signal through. Over HDMI eARC, or with the console plugged into the
+receiver, choose **Audio Format: Linear PCM**: the 5.1 mix arrives
+uncompressed. Plain HDMI ARC carries only stereo PCM, so there choose
+**Bitstream (Dolby)**, and the console encodes the mix as Dolby Digital 5.1.
+Turn off the soundbar's or receiver's upmixing, or it spreads the stereo mix
+over every speaker anyway. The PC build stays stereo.
+
+The game was mixed for two speakers, so 5.1 moves only what the game itself
+places in the room. It pans those by their direction from the camera, and that
+same direction now also picks front or rear:
+
+- In front of the camera a sound plays in front, behind it in the rears, and
+  beside it between the two. Left and right work as in stereo.
+- Everything the game does not place stays on the front pair, as mixed.
+- The centre and the subwoofer channel are silent. A system's bass
+  management still sends the low end to its subwoofer.
+
+**Placed sounds:**
+
+| Source | Where it is placed | Code |
+|---|---|---|
+| Doors | At the door | `os/eeiop/se_door.cpp`, `ingame/map/door_ctl.cpp` (`SeStartPos`) |
+| Ghosts' sound effects | At the ghost, following it | `ingame/enemy/ene_ctl.cpp`, `move_ctl.cpp` (`SeStartGhost`) |
+| Ghost appearances and movement, wandering souls | At their position | `ingame/entry/ap_pgost.cpp`, `ingame/enemy/move_ctl.cpp`, `ingame/event/wan_soul.cpp` (`SeStartPos`) |
+| Footsteps | Where the foot lands | `os/eeiop/se_plyr.cpp` (`SeStartPut`) |
+| Special furniture | At the furniture | `ingame/map/furn_spe/furn_spe.cpp` |
+| Room surround sounds | At their place in the room | `SeStartPosSrundFlame`: `furn_spe.cpp`, `graphics/graph2d/effect_rdr.cpp`, `graphics/motion/mdlact.cpp` |
+| Event sounds | At their position | `SeStartPosEventFlame`: `furn_spe.cpp`, `effect_rdr.cpp`, `effect_oth.cpp`, `graphics/motion/mime.cpp`, `accessory.cpp` |
+| Ghost voices, auto ghosts, furniture streams (the placed ADPCM channel) | At the ghost or the furniture, following it | `os/eeiop/adpcm/ea_ghost.cpp`, `ea_autog.cpp`, `ea_furn.cpp` |
+
+The game re-aims these every frame, so turning the camera moves them, and a
+ghost's sounds and voice follow the ghost. Footsteps are the exception: each
+keeps the direction it had when it started, which is over before it matters.
+
+**Not placed**, so always in front: the music and the other ADPCM streams
+(events, the game over, whispers), sound effects started without a position
+(the menus and the HUD among them), and the FMVs.
+
 See `ps5/NOTICE.md` for where the PS5 support files come from.
 
 # PS2 save transfer
