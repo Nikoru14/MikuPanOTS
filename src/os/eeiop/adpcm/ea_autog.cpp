@@ -1,3 +1,4 @@
+#include "mikupan/mikupan_audio_bus.h"
 #include "common.h"
 #include "typedefs.h"
 #include "enums.h"
@@ -185,6 +186,7 @@ static void EAdpcmAutogParaSet(ADPCM_TUNE_PARAM *atpp)
         dist_obj = GetDistV(atpp->pos, plyr_wrk.move_box.pos);
         dist_obj = GetDist(dist_obj, atpp->pos[1] - plyr_wrk.move_box.pos[1]);
         atpp->pan = EAdpcmGetPan(rot_cam);
+        MikuPan_SurroundAdpcmAngle(rot_cam); // PC: 5.1
         atpp->vol = EAdpcmGetVol(dist_obj, adpcm_map.autog.para.vol);
         cnt++;
         atpp->pitch = 0xfff;

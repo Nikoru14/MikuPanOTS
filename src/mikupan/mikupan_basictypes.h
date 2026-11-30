@@ -177,6 +177,7 @@ typedef struct
 typedef struct
 {
     float master;
+    int surround;       /* 5.1 output; the PS5 build's only ([audio] surround) */
 } MikuPan_ConfigAudio;
 
 /* Gyro aiming in the finder; see mikupan_finder_gyro.h. */

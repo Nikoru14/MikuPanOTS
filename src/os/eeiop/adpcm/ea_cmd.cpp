@@ -1,3 +1,4 @@
+#include "mikupan/mikupan_audio_bus.h"
 #include "common.h"
 #include "typedefs.h"
 #include "enums.h"
@@ -25,6 +26,7 @@ void EAdpcmCmdInit(u_int dev_init)
 
 void EAdpcmCmdPlay(u_char channel, u_char loop, int file_no, int start_flm, u_short vol, u_short pan, u_short pitch, u_short fin_flm)
 {
+    MikuPan_SurroundAdpcmCommand(channel); // PC: 5.1
     IMG_ARRANGEMENT *iap;
     int flg;
 
@@ -55,6 +57,7 @@ void EAdpcmCmdPreload(u_char channel,int file_no,int start_flm,u_short fin_flm)
 
 void EAdpcmCmdPreEndPlay(u_char channel, u_char loop, int file_no, u_short vol, u_short pan, u_short pitch, u_short fin_flm)
 {
+    MikuPan_SurroundAdpcmCommand(channel); // PC: 5.1
     int flg;
 
     flg = 0xc;
@@ -95,6 +98,7 @@ void EAdpcmCmdFadeVol(u_char channel, int file_no, u_short vol_percent, u_short 
 
 void EAdpcmCmdPos(u_char channel, int file_no, u_short vol, u_short pan, u_short pitch)
 {
+    MikuPan_SurroundAdpcmCommand(channel); // PC: 5.1
     SetIopCmdLg(IC_ADPCM_POS, file_no, 0, 0, 0, CONCAT_USHORT(pan,vol), pitch, 0);
 }
 

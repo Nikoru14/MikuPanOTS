@@ -738,6 +738,18 @@ msgstr "Gesamtlautstärke"
 msgid "Set the overall game volume."
 msgstr "Legt die Gesamtlautstärke des Spiels fest."
 
+msgid "Sound Output"
+msgstr "Tonausgabe"
+
+msgid "Stereo"
+msgstr "Stereo"
+
+msgid "5.1 Surround"
+msgstr "5.1-Surround"
+
+msgid "5.1 Surround: sounds in the room come from the front or the rear speakers by where they are around the camera; music and voices stay in front. Set the PS5's audio output to 5.1 too: Linear PCM over HDMI eARC, Bitstream (Dolby) over ARC."
+msgstr "5.1-Surround: Geräusche im Raum kommen aus den vorderen oder hinteren Lautsprechern, je nachdem, wo sie sich um die Kamera befinden; Musik und Stimmen bleiben vorne. Stelle auch die Audioausgabe der PS5 auf 5.1: Linear PCM über HDMI eARC, Bitstream (Dolby) über ARC."
+
 msgid "Movement Style"
 msgstr "Bewegungsstil"
 

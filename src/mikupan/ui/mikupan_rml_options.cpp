@@ -1,6 +1,7 @@
 #include "mikupan/ui/mikupan_rml_options.h"
 #include "mikupan/ui/mikupan_rml_save_load.h"
 
+#include "iop/se/voice.h"
 #include "main/glob.h"
 #include "mikupan/ui/mikupan_ui.h"
 #include "mikupan/mikupan_config.h"
@@ -1390,6 +1391,17 @@ Page AudioPage(void)
         [] { return MikuPan_GetAudioMasterVolume(); },
         [](float volume) { MikuPan_SetAudioMasterVolume(volume); },
         Percent(100.0f)));
+#ifdef __PROSPERO__
+    page.rows.push_back(Choice(
+        "Sound Output",
+        Fixed("5.1 Surround: sounds in the room come from the front or the rear speakers by where they are around the camera; music and voices stay in front. Set the PS5's audio output to 5.1 too: Linear PCM over HDMI eARC, Bitstream (Dolby) over ARC."),
+        {"Stereo", "5.1 Surround"},
+        [] { return mikupan_configuration.audio.surround != 0 ? 1 : 0; },
+        [](int surround) {
+            mikupan_configuration.audio.surround = surround ? 1 : 0;
+            MikuPan_VoiceSetSurround(surround);
+        }));
+#endif
     return page;
 }
 

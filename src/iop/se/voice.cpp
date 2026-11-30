@@ -6,6 +6,8 @@
 #include "mikupan/debug/mikupan_logging_c.h"
 #include "sce/libsd.h"
 #include <SDL3/SDL_mutex.h>
+#include <atomic>
+#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,6 +17,17 @@ bool loopRepeat;
 VOICE voices[VOICE_NUM];
 static SDL_Mutex *voice_mutex;
 static u_int voice_audio_revision;
+
+/* 5.1 output.  Each voice's stream carries 2 channels, or 8 (7.1: FL FR FC
+ * LFE, the rear pair, a second surround pair left silent) while 5.1 is on;
+ * SDL sums the streams into the device.  A voice whose source the game
+ * places (the SE slots, the ADPCM ghost and furniture channel) splits its
+ * pair between the front and the rear speakers at constant power by how far
+ * behind the camera the source is; every other voice stays in front. */
+static int out_channels = 2;            /* under the voice lock */
+static std::atomic<int> voice_rear_q15[VOICE_NUM];  /* 0 front .. 32768 behind */
+#define OUT_SLOT_REAR_L 4
+#define OUT_SLOT_REAR_R 5
 
 #define VOICE_BUFFER_BYTES 8192
 #define ADPCM_BLOCK_WORDS 8
@@ -156,7 +169,7 @@ static bool EnsureVoiceStream(VOICE *v)
 
     SDL_AudioSpec spec;
     SDL_zero(spec);
-    spec.channels = 2;
+    spec.channels = out_channels;
     spec.format = SDL_AUDIO_S16;
     spec.freq = 48000;
 
@@ -413,6 +426,33 @@ static void MixOutput(int frames, VOICE *left, VOICE *right)
             + ApplyVolume(r, ApplyEnvelopeToVolume(rr, re)));
     }
 }
+/* The mixed stereo frames as the stream takes them: as they are, or spread
+ * over 8 channels for 5.1.  Called with the voice lock held. */
+static const s16 *SurroundOutput(int frames, const VOICE *left)
+{
+    static s16 wide[(VOICE_BUFFER_BYTES / 4) * 8];
+    const s16 *pcm = left->buffer;
+
+    if (out_channels <= 2)
+    {
+        return pcm;
+    }
+    const int rear_q15 = voice_rear_q15[left->vNo].load(std::memory_order_relaxed);
+    const s32 g_front = (s32)(sqrtf(1.0f - rear_q15 / 32768.0f) * 32768.0f);
+    const s32 g_rear = (s32)(sqrtf(rear_q15 / 32768.0f) * 32768.0f);
+    memset(wide, 0, sizeof(s16) * 8 * frames);
+    for (int i = 0; i < frames; ++i)
+    {
+        const s32 l = pcm[i * 2], r = pcm[i * 2 + 1];
+        s16 *o = &wide[i * 8];
+        o[0] = (s16)((l * g_front) >> 15);
+        o[1] = (s16)((r * g_front) >> 15);
+        o[OUT_SLOT_REAR_L] = (s16)((l * g_rear) >> 15);
+        o[OUT_SLOT_REAR_R] = (s16)((r * g_rear) >> 15);
+    }
+    return wide;
+}
+
 static void FillOutput(int leftNo, int rightNo)
 {
     VOICE *left = &voices[leftNo];
@@ -426,11 +466,14 @@ static void FillOutput(int leftNo, int rightNo)
     }
     int blocks = 0;
     bool failed = false;
-    while (SDL_GetAudioStreamQueued(left->stream) < VOICE_TARGET_QUEUE_BYTES)
+    /* The same time queued whatever the channel count. */
+    const int frame_bytes = out_channels * int(sizeof(s16));
+    const int target_bytes = VOICE_TARGET_QUEUE_BYTES / 4 * frame_bytes;
+    while (SDL_GetAudioStreamQueued(left->stream) < target_bytes)
     {
         const int available = SDL_GetAudioStreamAvailable(left->resampler);
         if (available < 0) { failed = true; break; }
-        const int room = (VOICE_TARGET_QUEUE_BYTES - SDL_GetAudioStreamQueued(left->stream)) / 4;
+        const int room = (target_bytes - SDL_GetAudioStreamQueued(left->stream)) / frame_bytes;
         const int frames = available / (channels * int(sizeof(s16))) < room
             ? available / (channels * int(sizeof(s16))) : room;
         if (frames > 0)
@@ -439,7 +482,8 @@ static void FillOutput(int leftNo, int rightNo)
             if (SDL_GetAudioStreamData(left->resampler, left->buffer, bytes) != bytes)
             { failed = true; break; }
             MixOutput(frames, left, right);
-            if (!SDL_PutAudioStreamData(left->stream, left->buffer, frames * 4))
+            if (!SDL_PutAudioStreamData(left->stream, SurroundOutput(frames, left),
+                                        frames * frame_bytes))
             { failed = true; break; }
             continue;
         }
@@ -704,4 +748,84 @@ void FillAdpcmHeader(int vNo)
     {
         v->lsa = v->nax & ~0x7;
     }
+}
+
+void MikuPan_VoiceSetRear(int vNo, float rear)
+{
+    if (vNo < 0 || vNo >= VOICE_NUM)
+    {
+        return;
+    }
+    int q = (int)(rear * 32768.0f);
+    q = q < 0 ? 0 : q > 32768 ? 32768 : q;
+    voice_rear_q15[vNo].store(q, std::memory_order_relaxed);
+}
+
+int MikuPan_VoiceOutputChannels(void)
+{
+    return out_channels;
+}
+
+int MikuPan_VoiceSurroundActive(void)
+{
+    return audio_dev != 0 && out_channels > 2;
+}
+
+/* Reopens the device for 8 channels or 2, under the voice lock, and moves
+ * every voice's stream over: what each had queued is kept and converted. */
+void MikuPan_VoiceSetSurround(int on)
+{
+#ifdef __PROSPERO__
+    const int want = on ? 8 : 2;
+#else
+    const int want = 2;
+    (void)on;
+#endif
+    if (audio_dev == 0 || want == out_channels)
+    {
+        return;
+    }
+
+    LockVoices();
+    const bool paused = SDL_AudioDevicePaused(audio_dev);
+    SDL_CloseAudioDevice(audio_dev);    /* unbinds the voices' streams */
+
+    SDL_AudioSpec spec;
+    SDL_zero(spec);
+    spec.format = SDL_AUDIO_S16;
+    spec.freq = 48000;
+    spec.channels = want;
+    audio_dev = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec);
+    if (audio_dev == 0)
+    {
+        info_log("5.1: reopening the audio device for %d channels failed: %s", want,
+                 SDL_GetError());
+        spec.channels = out_channels;
+        audio_dev = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec);
+    }
+    if (audio_dev != 0)
+    {
+        out_channels = spec.channels;
+        if (!paused)
+        {
+            SDL_ResumeAudioDevice(audio_dev);
+        }
+        for (int i = 0; i < VOICE_NUM; ++i)
+        {
+            VOICE *v = &voices[i];
+            if (v->stream == NULL)
+            {
+                continue;
+            }
+            SDL_SetAudioStreamFormat(v->stream, &spec, NULL);
+            if (!SDL_BindAudioStream(audio_dev, v->stream))
+            {
+                info_log("5.1: rebinding voice %d failed: %s", i, SDL_GetError());
+            }
+            ApplyVoiceStreamGain(v);
+        }
+    }
+    UnlockVoices();
+    info_log("Audio output: %s", audio_dev == 0 ? "closed"
+                                 : out_channels > 2 ? "5.1 (as 7.1)" : "stereo");
 }

@@ -1,3 +1,4 @@
+#include "mikupan/mikupan_audio_bus.h"
 #include "common.h"
 #include "typedefs.h"
 #include "enums.h"
@@ -105,6 +106,8 @@ void SeCtrlMain()
                     dist_obj = GetDist(GetDistV(swp->spos, plyr_wrk.move_box.pos), swp->spos[1] - plyr_wrk.move_box.pos[1]);
                     
                     swp->pan = SeCmdGetPan(rot_oc);
+                    
+                    MikuPan_SurroundSeAngle(swp->v_p, rot_oc); // PC: 5.1
                     swp->vol_phase = SeCmdGetPhase(rot_oc);        
                     swp->now_pitch = SeCmdGetPitch(rot_oc, swp->pitch);
                     swp->vol_rate = SeCmdGetVol(dist_obj, swp->vol_rate);
@@ -128,6 +131,8 @@ void SeCtrlMain()
                     dist_obj = GetDist(GetDistV(swp->spos, plyr_wrk.move_box.pos), swp->spos[1] - plyr_wrk.move_box.pos[1]);
                     
                     swp->pan = SeCmdGetPan(rot_oc);
+                    
+                    MikuPan_SurroundSeAngle(swp->v_p, rot_oc); // PC: 5.1
                     swp->vol_phase = SeCmdGetPhase(rot_oc);
                     swp->now_pitch = SeCmdGetPitch(rot_oc, swp->pitch);;
                     swp->vol_rate = SeCmdGetVol(dist_obj, swp->vol_rate);
@@ -147,6 +152,8 @@ void SeCtrlMain()
                     rot_oc = SeCmdGetAngle(SgAtan2f(swp->spos[0] - camera.p[0], swp->spos[2] - camera.p[2]), rot_cam);
                     
                     swp->pan = SeCmdGetPan(rot_oc);
+                    
+                    MikuPan_SurroundSeAngle(swp->v_p, rot_oc); // PC: 5.1
                     swp->vol_phase = SeCmdGetPhase(rot_oc);
                     swp->now_pitch = SeCmdGetPitch(rot_oc, swp->pitch);
                     swp->vol_rate = SeCmdGetVol(0.0f, swp->vol_rate);

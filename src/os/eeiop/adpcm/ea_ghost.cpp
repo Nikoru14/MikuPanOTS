@@ -1,3 +1,4 @@
+#include "mikupan/mikupan_audio_bus.h"
 #include "common.h"
 #include "typedefs.h"
 #include "enums.h"
@@ -176,6 +177,9 @@ static void EAdpcmGhostParaSet(ADPCM_TUNE_PARAM *atpp)
         
         
         atpp->pan = EAdpcmGetPan(rot_cam);
+        
+        
+        MikuPan_SurroundAdpcmAngle(rot_cam); // PC: 5.1
         
         
         atpp->vol = EAdpcmGetVol(dist_obj, atpp->vol);

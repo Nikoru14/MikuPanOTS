@@ -1,3 +1,4 @@
+#include "mikupan/mikupan_audio_bus.h"
 #include "eese.h"
 #include "common.h"
 #include "enums.h"
@@ -609,6 +610,7 @@ static void SeStartVp(SE_REQ_TMP_STR *tmp_str)
     swp = SeGetSeWrk(tmp_str->vpos);
 
     SeInitSeWrkSub(tmp_str->vpos);
+    MikuPan_SurroundSeUnplaced(tmp_str->vpos); // PC: 5.1, placed below if it is
 
     swp->se_p = *&tmp_str->se_no;
     swp->v_p = *&tmp_str->vpos;
@@ -651,6 +653,7 @@ static void SeStartVp(SE_REQ_TMP_STR *tmp_str)
                          swp->spos[2] - camera.p[2]),
                 SgAtan2f(camera.i[0] - camera.p[0], camera.i[2] - camera.p[2]));
             swp->pan = SeCmdGetPan(rot_oc);
+            MikuPan_SurroundSeAngle(swp->v_p, rot_oc); // PC: 5.1
             swp->vol_rate = SeCmdGetVol(GetDist(GetDistV(swp->spos, camera.p),
                                                 swp->spos[1] - camera.p[1]),
                                         swp->vol_rate);
@@ -671,6 +674,7 @@ static void SeStartVp(SE_REQ_TMP_STR *tmp_str)
                          swp->spos[2] - camera.p[2]),
                 SgAtan2f(camera.i[0] - camera.p[0], camera.i[2] - camera.p[2]));
             swp->pan = SeCmdGetPan(rot_oc);
+            MikuPan_SurroundSeAngle(swp->v_p, rot_oc); // PC: 5.1
             swp->vol_rate = SeCmdGetVol(GetDist(GetDistV(swp->spos, camera.p),
                                                 swp->spos[1] - camera.p[1]),
                                         swp->vol_rate);
@@ -693,6 +697,7 @@ static void SeStartVp(SE_REQ_TMP_STR *tmp_str)
                          swp->spos[2] - camera.p[2]),
                 SgAtan2f(camera.i[0] - camera.p[0], camera.i[2] - camera.p[2]));
             swp->pan = SeCmdGetPan(rot_oc);
+            MikuPan_SurroundSeAngle(swp->v_p, rot_oc); // PC: 5.1
             swp->vol_rate = SeCmdGetVol(GetDist(GetDistV(swp->spos, camera.p),
                                                 swp->spos[1] - camera.p[1]),
                                         swp->vol_rate);
@@ -714,6 +719,7 @@ static void SeStartVp(SE_REQ_TMP_STR *tmp_str)
                          swp->spos[2] - camera.p[2]),
                 SgAtan2f(camera.i[0] - camera.p[0], camera.i[2] - camera.p[2]));
             swp->pan = SeCmdGetPan(rot_oc);
+            MikuPan_SurroundSeAngle(swp->v_p, rot_oc); // PC: 5.1
             swp->vol_rate = SeCmdGetVol(GetDist(GetDistV(swp->spos, camera.p),
                                                 swp->spos[1] - camera.p[1]),
                                         swp->vol_rate);
@@ -1364,6 +1370,7 @@ void SeStartVpCmn(int se_no, int vpos, float *pos, float *mb, int fin_spd,
     mode = SeChkReqMode(pos, mb);
     swp = SeGetSeWrk(vpos);
     SeInitSeWrkSub(vpos);
+    MikuPan_SurroundSeUnplaced(vpos); // PC: 5.1, placed below if it is
     swp->se_p = se_no;
     swp->v_p = vpos;
     swp->fade_spd = fin_spd;
@@ -1393,6 +1400,7 @@ void SeStartVpCmn(int se_no, int vpos, float *pos, float *mb, int fin_spd,
                          swp->spos[2] - camera.p[2]),
                 SgAtan2f(camera.i[0] - camera.p[0], camera.i[2] - camera.p[2]));
             swp->pan = SeCmdGetPan(rot_oc);
+            MikuPan_SurroundSeAngle(swp->v_p, rot_oc); // PC: 5.1
             swp->pitch = SeCmdGetPitch(rot_oc, swp->pitch);
             break;
         case SE_ADDRNO_VOICE:
@@ -1406,6 +1414,7 @@ void SeStartVpCmn(int se_no, int vpos, float *pos, float *mb, int fin_spd,
                          swp->spos[2] - camera.p[2]),
                 SgAtan2f(camera.i[0] - camera.p[0], camera.i[2] - camera.p[2]));
             swp->pan = SeCmdGetPan(rot_oc);
+            MikuPan_SurroundSeAngle(swp->v_p, rot_oc); // PC: 5.1
             swp->pitch = SeCmdGetPitch(rot_oc, swp->pitch);
             break;
         case SE_ADDRNO_BTLHIT:

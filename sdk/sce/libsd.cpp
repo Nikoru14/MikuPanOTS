@@ -1,3 +1,4 @@
+#include "mikupan/mikupan_audio_bus.h"
 #include "libsd.h"
 
 #include "iop/se/voice.h"
@@ -111,6 +112,7 @@ int sceSdInit(int flag)
 
         info_log("Audio Driver: %s", SDL_GetCurrentAudioDriver());
         audio_dev = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec);
+        /* 5.1 (the PS5 build's): the voices move over once they exist. */
         if (audio_dev == 0) {
             info_log("Failed to open audio device: %s", SDL_GetError());
             LogSDLAudioDiagnostics();
@@ -120,6 +122,7 @@ int sceSdInit(int flag)
     }
 
     VoicesInit();
+    MikuPan_VoiceSetSurround(MikuPan_AudioSurroundWanted());
     sd_initialized = 1;
     return 0;
 }

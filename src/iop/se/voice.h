@@ -77,6 +77,15 @@ void VoiceSetKeySwitch(int core, u_int value, int key_on);
 void VoiceLock(void);
 void VoiceUnlock(void);
 
+/* 5.1 output: on (1) or off (0) while the game runs; the device is reopened
+ * for 8 channels (7.1, a 5.1 system folds the second surround pair into its
+ * rears).  Active says whether it is open for 5.1 now.  SetRear moves one
+ * voice's pair from the front speakers (0) to the rear ones (1). */
+void MikuPan_VoiceSetSurround(int on);
+int MikuPan_VoiceSurroundActive(void);
+void MikuPan_VoiceSetRear(int vNo, float rear);
+int MikuPan_VoiceOutputChannels(void);
+
 static inline s32 DecodeSpu2Volume(u_short value)
 {
     if (value & 0x8000) return 0; // Sweep registers are not fixed amplitudes.

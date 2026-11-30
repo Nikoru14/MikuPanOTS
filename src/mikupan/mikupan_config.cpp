@@ -304,6 +304,11 @@ static void MikuPan_ConfigurationValidateCrt(MikuPan_ConfigCrt* crt)
 static void MikuPan_ConfigurationValidateAudio(MikuPan_ConfigAudio* audio)
 {
     audio->master = MikuPan_ClampFloat(audio->master, 0.0f, 1.0f);
+#ifdef __PROSPERO__
+    audio->surround = audio->surround ? 1 : 0;
+#else
+    audio->surround = 0;
+#endif
 }
 
 static void MikuPan_ConfigurationValidateThirdPersonCamera(
